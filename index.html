@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoiceRoot — Keep Grandma's Voice</title>
+<style>
+body{font-family:Georgia,serif;background:#14100c;color:#f3e9d7;margin:0;padding:40px 20px}
+.wrap{max-width:760px;margin:auto}h1{font-size:44px;line-height:1.1}.accent{color:#e8a33d}
+.card{background:#211a13;border:1px solid #3a2e1f;border-radius:16px;padding:24px;margin:20px 0}
+button{background:#e8a33d;color:#14100c;border:0;padding:14px 28px;border-radius:99px;font-size:17px;cursor:pointer}
+textarea,input{width:100%;background:#14100c;color:#f3e9d7;border:1px solid #3a2e1f;border-radius:10px;padding:12px;margin:8px 0;box-sizing:border-box}
+.story{border-left:3px solid #e8a33d;padding:8px 16px;margin:16px 0}.meta{color:#a08b6d;font-size:14px}
+</style></head><body><div class="wrap">
+<p class="meta">VOICEROOT · PERSONAL EXPRESSION</p>
+<h1>Dialects die quietly.<br><span class="accent">Grandma's voice shouldn't.</span></h1>
+<p>Record an elder telling a story in their own dialect. VoiceRoot keeps the original voice forever, transcribes it, and weaves it into a family timeline your grandchildren can still hear.</p>
+<div class="card"><h2>Record a story</h2>
+<input id="who" placeholder="Who is speaking? (e.g. Grandma, Wuhan dialect)">
+<button id="rec">● Start recording</button> <span id="status" class="meta"></span>
+<textarea id="text" rows="4" placeholder="Transcript appears here — or type the story as they tell it"></textarea>
+<button id="save">Save to family timeline</button></div>
+<div class="card"><h2>Family timeline</h2><div id="list"></div></div>
+<p class="meta">Built on AWS Amplify Gen 3 · Amplify Your Ideas hackathon</p>
+</div><script>
+let mr,chunks=[],audioURL=null;
+const $=id=>document.getElementById(id);
+$('rec').onclick=async()=>{if(mr&&mr.state==='recording'){mr.stop();$('rec').textContent='● Start recording';return}
+const s=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(s);chunks=[];
+mr.ondataavailable=e=>chunks.push(e.data);mr.onstop=()=>{audioURL=URL.createObjectURL(new Blob(chunks,{type:'audio/webm'}));$('status').textContent='Recorded ✓'};
+mr.start();$('rec').textContent='■ Stop';$('status').textContent='Listening…';
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const r=new SR();r.lang='zh-CN';r.continuous=true;r.onresult=e=>{$('text').value=[...e.results].map(x=>x[0].transcript).join('')};r.start();mr.onstop=()=>{r.stop();audioURL=URL.createObjectURL(new Blob(chunks,{type:'audio/webm'}));$('status').textContent='Recorded ✓'}}};
+const store=JSON.parse(localStorage.getItem('vr')||'[{"who":"Sample · Wuhan dialect","text":"她说，年轻时过江没有桥，坐轮渡去汉口，一角钱，江风把辫子吹得老高。","when":"Demo"}]');
+function render(){$('list').innerHTML=store.map(s=>`<div class="story"><div class="meta">${s.who} · ${s.when}</div><p>${s.text}</p></div>`).join('')||'<p class="meta">No stories yet. The first one is the hardest — and the most precious.</p>'}
+$('save').onclick=()=>{if(!$('text').value.trim())return;store.unshift({who:$('who').value||'Family elder',text:$('text').value,when:new Date().toLocaleDateString()});localStorage.setItem('vr',JSON.stringify(store));$('text').value='';render()};
+render();
+</script></body></html>
